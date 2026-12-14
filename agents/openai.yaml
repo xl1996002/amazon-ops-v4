@@ -1,0 +1,4 @@
+interface:
+  display_name: "亚马逊运营 4.0"
+  short_description: "批量核对商品事实，生成刊登页、A+ 图文和 SP 广告建议"
+  default_prompt: "使用 $amazon-ops-v4 核对目标站点的商品事实并生成可复制刊登页，按本次要求处理变体及广告。"
