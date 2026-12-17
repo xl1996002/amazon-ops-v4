@@ -518,6 +518,9 @@ def main():
     rep = Report()
     fields(data, rep)
     facts(data, rep)
+    from conversion import audit
+    for level, code, msg in audit(data):
+        (rep.err if level=="ERROR" else rep.warn)(code,"购买决策",msg)
     check_hard_metrics(data, rep)
     check_html(listing, rep)
     if data.get("site") in ("UK","GB","US","AU"): check_titlecase(listing.get("title", ""), "Title", rep)

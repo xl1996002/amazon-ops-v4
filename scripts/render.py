@@ -4,6 +4,7 @@ from datetime import datetime
 from html import escape
 from pathlib import Path
 from ads import decision, number, D
+from conversion import audit
 from rules import ASIN, digest, VERSION, limit
 
 HEAD = """<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -24,7 +25,7 @@ def card(label,value):
 def page(d,label,body):
     p=d["product"]
     line=" · ".join([p["asin"],p["sku"],p["store"],p.get("op","")])
-    return HEAD+"<title>"+escape(p["asin"]+" "+label)+"</title><main><header><small>AMAZON "+escape(d["site"])+"　 /　 "+label+"　 /　 V4.0</small><h1>"+escape(p["name"])+"</h1>"+escape(line)+"</header>"+body+"</main></html>"
+    return HEAD+"<title>"+escape(p["asin"]+" "+label)+"</title><main><header><small>AMAZON "+escape(d["site"])+"　 /　 "+label+"　 /　 V"+VERSION+"</small><h1>"+escape(p["name"])+"</h1>"+escape(line)+"</header>"+body+"</main></html>"
 
 def safe(s):
     if not isinstance(s,str) or not s.strip() or s!=s.strip() or s.endswith(".") or re.search(r'[<>:"/\\|?*\x00-\x1f]',s) or s in (".",".."):
@@ -90,10 +91,23 @@ def render(d,scope,ads,date):
     identity(d)
     datetime.strptime(date,"%Y%m%d")
     if len(date)!=8 or d.get("version")!=VERSION:
-        raise ValueError("需要 4.0 数据和八位日期")
+        raise ValueError("需要 4.1 数据和八位日期")
     a,l=d["product"]["asin"],d["listing"]
     st=l["search_terms"]
-    body="<h2>刊登字段</h2>"+card("Title",l["title"])+card("Item Highlights",l["item_highlights"])
+    findings=audit(d)
+    if any(level=="ERROR" for level,_,_ in findings):
+        raise ValueError("购买决策审核未通过，请先执行 review")
+    c=d["conversion"]
+    notes=[c["category"]+" · "+c["intent"]["main"]+" · "+c["intent"]["buyer"],
+           "选择理由　"+c["comparison"]["reason"]]
+    if c.get("choice"):
+        notes.append("变体选择　"+c["choice"])
+    notes.extend("P"+str(x["priority"])+"　"+x["need"] for x in sorted(c["decisions"],key=lambda x:x["priority"]))
+    notes.extend([label+"　"+c["review"][k] for k,label in
+                  [("objection","购买疑虑"),("response","页面回应"),("verify","上线复核")]])
+    notes.extend("需复核　"+msg for _,_,msg in findings)
+    body='<article><b>内部选购审核 · 勿上传</b><pre>'+escape("\n".join(notes))+'</pre></article>'
+    body+="<h2>刊登字段</h2>"+card("Title",l["title"])+card("Item Highlights",l["item_highlights"])
     body+="".join(card(f"Bullet Point {i}",b) for i,b in enumerate(l["bullets"],1))
     body+=card("Product Description",l["description_plain"])+card("HTML · 内部排版",l["description_html"])
     body+=card(f"Generic Keyword　{len(st.split())} 词 · {len(st.encode())}/{limit(d)} UTF-8 字节",st)

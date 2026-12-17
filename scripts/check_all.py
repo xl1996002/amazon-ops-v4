@@ -1,9 +1,10 @@
-"""V4.0 single entry for validation, rendering and delivery."""
+"""V4.1 single entry for validation, rendering and delivery."""
 import argparse, json, os, subprocess, sys, re
 from pathlib import Path
 from rules import read, clean, save, digest, VERSION
 from render import render, identity
 from delivery import publish
+from conversion import audit
 
 HERE=Path(__file__).resolve().parent
 
@@ -57,9 +58,18 @@ def sources(target):
 
 def run(a):
     batch=[]
+    failed=[]
     for path in sources(a.target):
         stamp=digest(path)
         d=read(path)
+        if a.action=="review":
+            found=audit(d)
+            print(d.get("product",{}).get("asin",path.name),path)
+            for level,code,msg in found:
+                print(level,code,msg)
+            if any(level=="ERROR" for level,_,_ in found):
+                failed.append(str(path))
+            continue
         if a.action=="clean":
             kw,removed=clean(d)
             print(path.name,kw,len(kw.encode()),removed)
@@ -67,9 +77,11 @@ def run(a):
                 d["listing"]["search_terms"]=kw
                 save(path.with_name(path.stem+".clean.json"),d)
             continue
+        print("审核",d.get("product",{}).get("asin",path.name),path)
         ok=[gate(x,path) for x in ("check_listing","check_ai_readiness")]
         if not all(ok) or digest(path)!=stamp:
-            raise ValueError("文案校验未通过或数据已变化 "+str(path))
+            failed.append(str(path))
+            continue
         if a.action=="audit":
             continue
         files=render(d,a.scope,a.ads,a.date)
@@ -77,6 +89,8 @@ def run(a):
         if dest.resolve().parent!=a.out.resolve() or dest.is_symlink():
             raise ValueError("非法交付目录")
         batch.append((d,dest,files))
+    if failed:
+        raise ValueError("以下文案需补核，本批未写入："+", ".join(failed))
     for d,dest,files in batch:
         manifest=a.out/".v4"/(dest.name+"_"+a.date+".json")
         expected={"version":VERSION,"files":list(files),"ads":a.ads,"scope":a.scope}
@@ -105,7 +119,7 @@ def run(a):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action",choices=["clean","audit","build","check","deliver"])
+    p.add_argument("action",choices=["clean","review","audit","build","check","deliver"])
     p.add_argument("target",type=Path,help="具体 JSON、单品目录或含 batch.json 的批次")
     p.add_argument("--scope",choices=("listing","full"),default="listing")
     p.add_argument("--ads",action="store_true")
@@ -122,7 +136,7 @@ def main():
     try:
         run(a)
     except Exception as e:
-        print("V4.0 FAIL",str(e),file=sys.stderr)
+        print("V"+VERSION,"FAIL",str(e),file=sys.stderr)
         return 1
     return 0
 

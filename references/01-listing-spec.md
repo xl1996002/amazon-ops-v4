@@ -1,4 +1,4 @@
-> V4.0 使用本文件作内容参考。交付范围、文件名、字节上限、事实与问答检查、A+ 权限和模块数按 SKILL.md 与 references/10-workflow.md 执行。六模块为候选设计，须按实际后台调整。
+> V4.1 使用本文件作内容参考。交付范围、文件名、字节上限、事实与问答检查、A+ 权限和模块数按 SKILL.md 与 references/10-workflow.md 执行。六模块为候选设计，须按实际后台调整。
 
 # Amazon Listing 撰写规范（《亚马逊CHATGPT写页面 第五版 Alexa 版》）
 

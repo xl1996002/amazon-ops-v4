@@ -2,7 +2,7 @@
 import hashlib, html, json, re, unicodedata
 from pathlib import Path
 
-VERSION = "4.0"
+VERSION = "4.1"
 ASIN = re.compile(r"[A-Z0-9]{10}")
 def read(path):
     return json.loads(Path(path).read_text(encoding="utf-8-sig"))

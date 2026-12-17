@@ -1,12 +1,15 @@
-# 4.0 执行说明
+# 4.1 执行说明
 
 使用 Python 3.11 以上版本。表格读取需要 openpyxl。脚本参数中的目录替换为真实路径，所有文件使用 UTF-8。prepare 只创建新目录，不覆盖已编辑记录。工作区的 amazon-ops-v4.local.json 独立于技能包，配置 downloads、design、share、dws、node、sheet_name、sheet_id。优先传入用户明确指定的文件。
 
 ## 取数和制稿
 
+新稿先按 [选购与转化审核](11-purchase-review.md) 填 conversion，再完成文案和事实核验。review 为只读的选购检查，按 ASIN 输出需要补的证据或提醒。audit、build、check 和 deliver 也执行该检查。历史 V4.0 复现可使用原版包。
+
 ~~~text
 python scripts/prepare.py ASIN1 ASIN2 --site UK --out 工作批次
 python scripts/check_all.py clean 工作批次 --save-clean
+python scripts/check_all.py review 工作批次
 python scripts/check_all.py audit 工作批次
 python scripts/check_all.py build 工作批次 --date YYYYMMDD --out 本地交付 --scope listing --ads
 python scripts/check_all.py check 工作批次 --date YYYYMMDD --out 本地交付 --scope listing --ads

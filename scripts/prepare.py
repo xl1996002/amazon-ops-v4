@@ -2,12 +2,13 @@
 import re, argparse, json
 from pathlib import Path
 from zipfile import ZipFile
+from conversion import template
 from rules import ASIN, read, save, digest, VERSION
 
 def val(x):
     return "" if x is None else str(x).strip()
 
-def rows(path, key, ids):
+def rows(path, key, ids, families=None):
     import openpyxl
     if not path.is_file():
         raise FileNotFoundError(path)
@@ -30,6 +31,15 @@ def rows(path, key, ids):
                     elif i>=30:
                         break
                     continue
+                if families is not None and len(r)>pos and "父asin" in head:
+                    def field(k):
+                        j=head.index(k) if k in head else len(r)
+                        return val(r[j]) if j<len(r) else ""
+                    parent,child=field("父asin").upper(),val(r[pos]).upper()
+                    if ASIN.fullmatch(parent) and ASIN.fullmatch(child) and child!=parent:
+                        group=(field("店铺"),field("站点").upper(),parent)
+                        families.setdefault(group,{}).setdefault(child,dict(asin=child,
+                            name=field("商品名称"),price=field("价格"),title=field("title")))
                 if len(r)>pos and val(r[pos]).upper() in ids:
                     yield {k:val(x) for k,x in zip(head,r) if k}|{"_source":f"{path}#{s.title}!{i}"}
     finally:
@@ -100,7 +110,8 @@ def collect(a,cfg):
     candidates={i:[] for i in ids}
     warnings=[]
     for path in exports:
-        for r in rows(path,"asin",ids):
+        siblings={}
+        for r in rows(path,"asin",ids,siblings):
             store=r.get("店铺","")
             region=r.get("站点","").upper()
             market=re.search(r"[(（]([A-Z]{2})[)）]",store.upper())
@@ -110,7 +121,11 @@ def collect(a,cfg):
             sku=re.sub(r"\[1\]$","",code).strip()
             candidates[r["asin"].upper()].append(dict(sku=sku,raw=code,name=r.get("商品名称",""),store=store,
                 parent=r.get("父asin","").upper(),base=r.get("母代码",""),brand=r.get("brand",""),source=r["_source"],
+                _family=siblings.setdefault((store,region,r.get("父asin","").upper()),{}),
                 previous={k:r.get(k,"") for k in ["title","descriptions","库存","价格","7天日均销量"]+["bullet point "+str(n) for n in range(1,6)]}))
+    for asin, options in candidates.items():
+        for item in options:
+            item["siblings"]=[s for key,s in item.pop("_family").items() if key!=asin]
     skus={r["sku"].upper() for records in candidates.values() for r in records if r["sku"]}
     channel, specs={},{}
     for f in channels:
@@ -143,6 +158,7 @@ def collect(a,cfg):
         products.append({"version":VERSION,"site":site,"product":product,"channel":ch,"spec":specs.get(sku,[]),
                          "images":images,"brand_forbidden":[v["brand"]] if v["brand"] else [],"facts":[],
                          "listing":{},"keywords":{},"ai_readiness":{},"other_records":options[1:]})
+        products[-1]["conversion"]=template(products[-1])
         if ASIN.fullmatch(v["parent"]) and v["parent"]!=asin:
             group="|".join([site,v["store"],v["parent"]])
             families.setdefault(group,[]).append(asin)

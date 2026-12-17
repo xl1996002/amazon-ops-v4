@@ -1,11 +1,13 @@
-> V4.0 使用本文件作内容参考。交付范围、文件名、字节上限、事实与问答检查、A+ 权限和模块数按 SKILL.md 与 references/10-workflow.md 执行。六模块为候选设计，须按实际后台调整。
+> V4.1 使用本文件作内容参考。交付范围、文件名、字节上限、事实与问答检查、A+ 权限和模块数按 SKILL.md 与 references/10-workflow.md 执行。六模块为候选设计，须按实际后台调整。
 
-# Listing 输出模板（19 段，顺序固定 · 第五版 V4.0）
+# Listing 输出模板（19 段，顺序固定 · 第五版 V4.1）
 
 > 用法：复制本骨架，逐段填充。每段前面的「要求」来自 `references/01-listing-spec.md`，填完删掉要求行。
-> 交付前把可机器读的部分存成 `{ASIN}_文案数据_{日期}.json`，跑 `check_listing.py` + `check_ai_readiness.py`。
+> 交付前把可机器读的部分存成 `{ASIN}_文案数据_{日期}.json`，跑 `check_all.py review` 和 `check_all.py audit`。
 
 ---
+
+在第 1–4 段注明搜索意图、关键决策参数、同类差异和变体选择依据，第 19 段记录购买疑虑、页面回应、待核证据与上线验收方法。与 conversion 保持一致。
 
 ## 1. Sorftime 数据摘要（中文）
 
